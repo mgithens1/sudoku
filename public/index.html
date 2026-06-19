@@ -311,6 +311,9 @@ class Sudoku {
     const clueTargets = { easy: 42, medium: 32, hard: 28, expert: 24 };
     const targetClues = clueTargets[difficulty] || 32;
 
+    // Save the complete solution before removing cells
+    const solution = board.map(r => [...r]);
+
     // Remove cells one at a time, verifying unique solution each time
     const puzzle = board.map(r => [...r]);
     const cells = [];
@@ -331,7 +334,7 @@ class Sudoku {
       }
     }
 
-    return { puzzle };
+    return { puzzle, solution };
   }
 
   fillBox(board, row, col) {
@@ -410,35 +413,16 @@ class Sudoku {
   }
 }
 
-// ── Check if a cell's value conflicts with others in its row/col/box ──
-function cellHasConflict(board, row, col) {
+// ── Check if a user-entered value is wrong (doesn't match the solution) ──
+function cellIsWrong(board, solution, row, col) {
   const val = board[row][col];
   if (val === 0) return false;
-
-  // Check row for duplicates of this value
-  for (let i = 0; i < 9; i++) {
-    if (i !== col && board[row][i] === val) return true;
-  }
-
-  // Check column for duplicates of this value
-  for (let i = 0; i < 9; i++) {
-    if (i !== row && board[i][col] === val) return true;
-  }
-
-  // Check 3x3 box for duplicates of this value
-  const br = Math.floor(row / 3) * 3;
-  const bc = Math.floor(col / 3) * 3;
-  for (let i = br; i < br + 3; i++) {
-    for (let j = bc; j < bc + 3; j++) {
-      if ((i !== row || j !== col) && board[i][j] === val) return true;
-    }
-  }
-
-  return false;
+  return val !== solution[row][col];
 }
 
 // ── Game State ──
 let currentPuzzle = null;
+let solutionBoard = null;
 let playerBoard = null;
 let selectedCell = null;
 let gameOver = false;
@@ -496,8 +480,9 @@ function buildNumpad() {
 
 // ── Start Game ──
 function startGame() {
-  const { puzzle } = new Sudoku().generate(difficulty.value);
+  const { puzzle, solution } = new Sudoku().generate(difficulty.value);
   currentPuzzle = puzzle;
+  solutionBoard = solution;
   playerBoard = puzzle.map(r => [...r]);
   selectedCell = null;
   gameOver = false;
@@ -507,7 +492,7 @@ function startGame() {
   updateNumpad();
 }
 
-// ── Render board with conflict detection ──
+// ── Render board with wrong-entry detection ──
 function renderBoard() {
   const cells = boardEl.children;
   for (let r = 0; r < 9; r++) {
@@ -516,13 +501,13 @@ function renderBoard() {
       const cell = cells[idx];
       const val = playerBoard[r][c];
       const isClue = currentPuzzle[r][c] !== 0;
-      const isConflict = !isClue && val !== 0 && cellHasConflict(playerBoard, r, c);
+      const isWrong = !isClue && val !== 0 && cellIsWrong(playerBoard, solutionBoard, r, c);
 
       // Determine what classes this cell needs
       const classes = new Set(['cell']);
 
       // ERROR takes absolute priority
-      if (isConflict) {
+      if (isWrong) {
         classes.add('error');
       } else {
         // Clue vs user styling
@@ -578,7 +563,7 @@ function isComplete() {
   for (let r = 0; r < 9; r++) {
     for (let c = 0; c < 9; c++) {
       if (playerBoard[r][c] === 0) return false;
-      if (cellHasConflict(playerBoard, r, c)) return false;
+      if (playerBoard[r][c] !== solutionBoard[r][c]) return false;
     }
   }
   return true;

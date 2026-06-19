@@ -10,6 +10,9 @@ class Sudoku {
     const clues = { easy: 42, medium: 32, hard: 28, expert: 24 };
     const targetClues = clues[difficulty] || 32;
 
+    // Save the complete solution before removing cells
+    const solution = board.map(r => [...r]);
+
     // Remove cells one at a time, verifying unique solution each time
     const puzzle = board.map(r => [...r]);
     const cells = [];
@@ -26,11 +29,11 @@ class Sudoku {
       if (this.countSolutions(puzzle) === 1) {
         cluesLeft--;
       } else {
-        puzzle[r][c] = backup; // Put it back — removal creates multiple solutions
+        puzzle[r][c] = backup;
       }
     }
 
-    return { puzzle };
+    return { puzzle, solution };
   }
 
   fillBox(board, row, col) {

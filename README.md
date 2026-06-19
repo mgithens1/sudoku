@@ -1,6 +1,6 @@
-# 🧩 Sudoku
+# 🧩 Sudoku — v1.1
 
-A clean, browser-based Sudoku game — **vibe coded with Qwen3.6 and polished with GLM-5.1**.
+A clean, browser-based Sudoku game — **100% vibe coded**.
 
 ## Features
 
@@ -49,6 +49,16 @@ This ensures every puzzle is fair and has a unique answer — no ambiguity.
 - **Initial development**: [Qwen3.6-35B-A3B](https://huggingface.co/Qwen/Qwen3.6-35B-A3B) (local MoE via llama.cpp)
 - **Debugging & polish**: [GLM-5.1](https://github.com/THUDM/GLM-4) via Ollama Cloud
 - **Test suite**: GLM-5.1 wrote a 40-test validation suite that caught a critical bug — the original generator produced puzzles with multiple solutions. Fixed with unique-solution verification.
+
+## Changelog
+
+### v1.1 — Wrong-entry detection fix
+
+The original conflict checker only flagged duplicate numbers in the same row/col/box. A wrong number that didn't duplicate any other entered value would pass silently, letting players go deep into an unsolvable state.
+
+**Fix:** The generator now saves the complete solution board before removing cells. The game validates every player entry against the known solution — any wrong number is immediately flagged red with a shake animation. No more false positives, no more dead-end puzzles.
+
+100% vibe coded.
 
 ## License
 

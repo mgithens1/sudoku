@@ -141,17 +141,19 @@ for (const [difficulty, config] of Object.entries(DIFFICULTIES)) {
   
   for (let i = 1; i <= TESTS_PER_LEVEL; i++) {
     const gen = new Sudoku();
-    const { puzzle, fullBoard } = gen.generate(difficulty);
+    const { puzzle, solution } = gen.generate(difficulty);
     const clues = countClues(puzzle);
     const conflicts = hasConflicts(puzzle);
     const solutions = solvePuzzle(puzzle);
     const solutionErrors = solutions.length === 1 ? verifySolution(solutions[0]) : null;
+    const solutionMatch = solutions.length === 1 && JSON.stringify(solution) === JSON.stringify(solutions[0]);
     
     const tests = {
       clueCount: clues >= (config.targetClues - config.tolerance) && clues <= (config.targetClues + config.tolerance),
       noConflicts: conflicts.length === 0,
       uniqueSolution: solutions.length === 1,
       validSolution: solutionErrors === null,
+      solutionMatch,
     };
     
     const allPass = Object.values(tests).every(v => v);
@@ -176,5 +178,5 @@ for (const [difficulty, config] of Object.entries(DIFFICULTIES)) {
 }
 
 console.log('\n' + '='.repeat(70));
-console.log(`\n🏁 TOTAL: ${totalPass}/40 passed, ${totalFail}/40 failed`);
+console.log(`\n🏁 TOTAL: ${totalPass}/${totalPass + totalFail} passed, ${totalFail}/${totalPass + totalFail} failed`);
 console.log(totalFail === 0 ? '\n✅ ALL TESTS PASSED — Puzzles are legit!' : '\n⚠️  Some tests failed — see details above.');
