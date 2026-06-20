@@ -246,6 +246,28 @@
     pointer-events: none;
   }
 
+  .timer-row {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    margin: 4px 0 8px;
+    font-size: 0.95rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timer-row .timer {
+    font-weight: 600;
+    letter-spacing: 0.05em;
+  }
+
+  .timer-row .best {
+    opacity: 0.6;
+  }
+
+  .timer-row .best span {
+    font-weight: 600;
+  }
+
   .status {
     margin-top: 16px;
     font-size: 1.1rem;
@@ -296,6 +318,10 @@
   <div class="board" id="board"></div>
 </div>
 <div class="numpad" id="numpad"></div>
+<div class="timer-row">
+  <div class="timer" id="timer">00:00</div>
+  <div class="best" id="best">Best: <span>--</span></div>
+</div>
 <div class="status" id="status"></div>
 
 <script>
@@ -426,12 +452,18 @@ let solutionBoard = null;
 let playerBoard = null;
 let selectedCell = null;
 let gameOver = false;
+let timerStarted = false;
+let timerStart = 0;
+let timerInterval = null;
+let currentDifficulty = null;
 
 const difficulty = document.getElementById('difficulty');
 const boardEl = document.getElementById('board');
 const numpadEl = document.getElementById('numpad');
 const statusEl = document.getElementById('status');
 const themeToggle = document.getElementById('themeToggle');
+const timerEl = document.getElementById('timer');
+const bestEl = document.getElementById('best');
 
 // ── Theme ──
 function loadTheme() {
@@ -481,13 +513,18 @@ function buildNumpad() {
 // ── Start Game ──
 function startGame() {
   const { puzzle, solution } = new Sudoku().generate(difficulty.value);
+  currentDifficulty = difficulty.value;
   currentPuzzle = puzzle;
   solutionBoard = solution;
   playerBoard = puzzle.map(r => [...r]);
   selectedCell = null;
   gameOver = false;
+  stopTimer();
+  timerStarted = false;
+  timerEl.textContent = '00:00';
   statusEl.textContent = '';
   statusEl.className = 'status';
+  showBestTime();
   renderBoard();
   updateNumpad();
 }
@@ -540,18 +577,69 @@ function selectCell(r, c) {
   renderBoard();
 }
 
+// ── Timer ──
+function formatTime(ms) {
+  const totalSec = Math.floor(ms / 1000);
+  const m = String(Math.floor(totalSec / 60)).padStart(2, '0');
+  const s = String(totalSec % 60).padStart(2, '0');
+  return `${m}:${s}`;
+}
+
+function stopTimer() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function tickTimer() {
+  const elapsed = Date.now() - timerStart;
+  timerEl.textContent = formatTime(elapsed);
+}
+
+function startTimer() {
+  if (timerStarted) return;
+  timerStarted = true;
+  timerStart = Date.now();
+  timerInterval = setInterval(tickTimer, 200);
+}
+
+function getBestKey() { return `sudoku-best-${currentDifficulty}`; }
+
+function loadBestTime() {
+  const raw = localStorage.getItem(getBestKey());
+  return raw ? parseInt(raw, 10) : null;
+}
+
+function saveBestTime(ms) {
+  const prev = loadBestTime();
+  if (prev === null || ms < prev) {
+    localStorage.setItem(getBestKey(), String(ms));
+  }
+}
+
+function showBestTime() {
+  const best = loadBestTime();
+  bestEl.querySelector('span').textContent = best !== null ? formatTime(best) : '--';
+}
+
 function enterNumber(num) {
   if (gameOver || selectedCell === null) return;
   const [r, c] = selectedCell;
-  if (currentPuzzle[r][c] !== 0) return; // can't edit clues
+  if (currentPuzzle[r][c] !== 0) return;
+
+  if (!timerStarted) startTimer();
 
   playerBoard[r][c] = num;
   renderBoard();
 
-  // Auto-check completion (full board + no conflicts)
   if (isComplete()) {
     gameOver = true;
-    statusEl.textContent = '🎉 Solved! Nice work!';
+    stopTimer();
+    const elapsed = Date.now() - timerStart;
+    saveBestTime(elapsed);
+    showBestTime();
+    statusEl.textContent = `🎉 Solved! ${formatTime(elapsed)}`;
     statusEl.classList.add('complete');
     launchFireworks();
   }

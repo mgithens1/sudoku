@@ -1,4 +1,4 @@
-# 🧩 Sudoku — v1.1
+# 🧩 Sudoku — v1.2
 
 A clean, browser-based Sudoku game — **100% vibe coded**.
 
@@ -11,6 +11,7 @@ A clean, browser-based Sudoku game — **100% vibe coded**.
 - **No hints, no notes** — Pure puzzle solving, the way it should be.
 - **🎆 Fireworks celebration** — Solve the puzzle and get a brief fireworks show.
 - **Keyboard support** — Arrow keys to navigate, number keys to enter, backspace to clear.
+- **Timer** — Starts on first entry, stops when you solve. Best time per difficulty saved in your browser.
 - **New puzzle every load** — Randomly generated, unlimited replayability.
 
 ## Play
@@ -51,6 +52,10 @@ This ensures every puzzle is fair and has a unique answer — no ambiguity.
 - **Test suite**: GLM-5.1 wrote a 40-test validation suite that caught a critical bug — the original generator produced puzzles with multiple solutions. Fixed with unique-solution verification.
 
 ## Changelog
+
+### v1.2 — Timer + best times
+
+Timer starts on first entry and stops when you solve. Best time per difficulty is persisted in localStorage.
 
 ### v1.1 — Wrong-entry detection fix
 
